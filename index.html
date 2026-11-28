@@ -2173,27 +2173,17 @@ function startNewOrder() {
   closeDrawer();
 }
 
-const OPEN_HOUR = 7;   // 7.00
-const CLOSE_HOUR = 21;  // 21.00
-
-function isWithinOperatingHours() {
-  const hour = new Date().getHours();
-  return hour >= OPEN_HOUR && hour < CLOSE_HOUR;
-}
-
 let storeOpen = null; // null = belum dicek
 
 async function checkStoreStatus() {
-  let manualOpen = true;
+  // Toggle admin adalah satu-satunya penentu buka/tutup (tanpa jam operasional)
+  let isOpen = true;
   try {
     const res = await fetch("/api/store", { cache: "no-store" });
-    if (res.ok) manualOpen = (await res.json()).manual_open !== false;
+    if (res.ok) isOpen = (await res.json()).manual_open !== false;
   } catch {
-    /* kalau API belum siap, anggap buka manual, tetap cek jam */
+    /* kalau API belum siap, anggap buka */
   }
-
-  const withinHours = isWithinOperatingHours();
-  const isOpen = manualOpen && withinHours;
 
   if (storeOpen !== null && storeOpen !== isOpen) {
     showToast(isOpen ? "Toko sudah buka, yuk pesan! 🍓" : "Toko baru saja tutup.", isOpen ? "success" : "info");
@@ -2206,14 +2196,9 @@ async function checkStoreStatus() {
 
   // Badge live di hero
   $("liveDot").className = "dot " + (isOpen ? "on" : "off");
-  $("liveText").textContent = isOpen
-    ? `Buka sekarang · tutup ${CLOSE_HOUR}.00`
-    : (!manualOpen ? "Toko sedang libur" : `Tutup · buka ${OPEN_HOUR}.00`);
+  $("liveText").textContent = isOpen ? "Buka sekarang" : "Toko sedang tutup";
 
   if (!isOpen) {
-    const reason = !manualOpen
-      ? "Toko sedang diliburkan oleh admin."
-      : `Toko buka setiap hari jam ${OPEN_HOUR}.00 – ${CLOSE_HOUR}.00 WIB. Saat ini di luar jam operasional.`;
     if (!banner) {
       banner = document.createElement("div");
       banner.id = "storeClosedBanner";
@@ -2221,7 +2206,7 @@ async function checkStoreStatus() {
       banner.setAttribute("role", "status");
       addBtn.closest(".actions").insertAdjacentElement("afterend", banner);
     }
-    banner.textContent = "🔒 " + reason;
+    banner.textContent = "🔒 Toko sedang tutup. Silakan coba lagi nanti.";
     banner.hidden = false;
   } else if (banner) {
     banner.hidden = true;
