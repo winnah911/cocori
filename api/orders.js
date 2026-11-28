@@ -73,13 +73,6 @@ module.exports = async (req, res) => {
     // ---------- GET: admin melihat semua order ----------
     if (req.method === "GET") {
       if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
-            // 5) tolak item yang sedang habis (diatur dari admin)
-      const so = await sb("menu_items?select=flavor&sold_out=eq.true");
-      if (so.ok) {
-        const soldOut = new Set((await so.json()).map(x => x.flavor));
-        const hit = result.clean.some(it => soldOut.has(it.flavor) || (it.bundle && soldOut.has(it.bundle)));
-        if (hit) return res.status(409).json({ error: "Ada item yang sedang habis" });
-      }
       const r = await sb("orders?select=*&order=created_at.desc");
       const data = await r.json();
       return res.status(200).json(data);
@@ -128,6 +121,15 @@ module.exports = async (req, res) => {
         return res.status(400).json({ error: "Data order tidak valid" });
       }
 
+      // 5) tolak item yang sedang habis (diatur dari admin)
+      const so = await sb("menu_items?select=flavor&sold_out=eq.true");
+      if (so.ok) {
+        const soldOut = new Set((await so.json()).map(x => x.flavor));
+        const hit = result.clean.some(it => soldOut.has(it.flavor) || (it.bundle && soldOut.has(it.bundle)));
+        if (hit) return res.status(409).json({ error: "Ada item yang sedang habis" });
+      }
+
+      // 6) simpan order
       const r = await sb("orders", {
         method: "POST",
         body: JSON.stringify({
@@ -174,6 +176,7 @@ module.exports = async (req, res) => {
 
     res.status(405).json({ error: "Method not allowed" });
   } catch (e) {
+    console.error("orders api error:", e);
     res.status(500).json({ error: "Server error" });
   }
 };
