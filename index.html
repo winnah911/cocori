@@ -2038,23 +2038,29 @@ async function checkout() {
     status: "menunggu_pembayaran",
   };
 
-  // Simpan ke server/database (sumber data admin panel)
+   // Simpan ke server/database (sumber data admin panel)
   try {
-    const saved = await fetch("/api/orders", {
+    const res = await fetch("/api/orders", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         customer_name: name,
         area: areaName,
         address: detail,
+        customer_phone: phone,
+        note: note,
         items: itemsPayload,
-        discount: cartSavings(),
-        total: subtotal,
       }),
-    }).then(r => r.ok ? r.json() : null);
+    });
+    const saved = await res.json().catch(() => null);
+    if (!res.ok) {
+      showToast((saved && saved.error) || "Gagal membuat order, coba lagi.", "error");
+      return;
+    }
     if (saved?.order_code) currentOrder.code = saved.order_code;
   } catch {
-    /* server belum siap — order tetap lanjut secara lokal */
+    showToast("Koneksi bermasalah, order belum terkirim. Coba lagi.", "error");
+    return;
   }
 
   const orders = loadJSON(STORAGE.orders, []);
