@@ -1187,7 +1187,7 @@ async function loadStoreStatus() {
     const { manual_open } = await api("/api/store");
     $("storeToggle").checked = manual_open;
     $("storeStatusText").className = "menu-status " + (manual_open ? "status-ready" : "status-empty");
-    $("storeStatusText").textContent = manual_open ? "Toko dibuka (mengikuti jam operasional otomatis)" : "Toko diliburkan manual oleh admin";
+    $("storeStatusText").textContent = manual_open ? "Toko dibuka" : "Toko ditutup";
   } catch (e) {
     $("storeStatusText").textContent = "Gagal memuat status toko";
   }
