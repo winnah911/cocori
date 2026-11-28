@@ -80,21 +80,14 @@ module.exports = async (req, res) => {
 
     // ---------- POST: customer bikin order baru ----------
     if (req.method === "POST") {
-      // 1) tolak kalau toko diliburkan manual dari admin
+      // 1) tolak kalau toko ditutup dari admin. Toggle admin adalah satu-satunya
+      //    penentu buka/tutup, tidak ada pembatasan jam operasional.
       const st = await sb("store_settings?id=eq.1&select=manual_open");
       if (st.ok) {
         const srows = await st.json();
         if (srows[0] && srows[0].manual_open === false) {
           return res.status(403).json({ error: "Toko sedang tutup" });
         }
-      }
-
-      // 2) tolak di luar jam buka (07.00-21.00 WIB)
-      const hour = Number(new Intl.DateTimeFormat("en-GB", {
-        hour: "numeric", hourCycle: "h23", timeZone: "Asia/Jakarta",
-      }).format(new Date()));
-      if (hour < 7 || hour >= 21) {
-        return res.status(403).json({ error: "Toko sedang tutup" });
       }
 
       // 3) batasi lonjakan order (maks 15 per menit, semua pembeli)
